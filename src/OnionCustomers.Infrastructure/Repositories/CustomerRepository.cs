@@ -33,6 +33,9 @@ internal sealed class CustomerRepository(AppDbContext dbContext) : ICustomerRepo
     public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
         dbContext.Customers.AnyAsync(c => c.Email == email, cancellationToken);
 
+    public Task<bool> EmailExistsForAnotherCustomerAsync(string email, long customerId, CancellationToken cancellationToken) =>
+        dbContext.Customers.AnyAsync(c => c.Email == email && c.Id != customerId, cancellationToken);
+
     public void Add(Customer customer) => dbContext.Customers.Add(customer);
 
     public void Remove(Customer customer) => dbContext.Customers.Remove(customer);

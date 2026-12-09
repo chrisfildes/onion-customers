@@ -11,5 +11,7 @@ public interface ICustomerService
 
     Task<Result<PagedResponse<CustomerResponse>>> SearchAsync(SearchCustomersRequest request, CancellationToken cancellationToken);
 
+    Task<Result> UpdateAsync(long customerId, UpdateCustomerRequest request, CancellationToken cancellationToken);
+
     Task<Result> DeleteAsync(long customerId, CancellationToken cancellationToken);
 }

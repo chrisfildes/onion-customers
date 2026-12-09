@@ -15,7 +15,8 @@ internal sealed class CustomerService(
     IUnitOfWork unitOfWork,
     IClock clock,
     IValidator<CreateCustomerRequest> createValidator,
-    IValidator<SearchCustomersRequest> searchValidator)
+    IValidator<SearchCustomersRequest> searchValidator,
+    IValidator<UpdateCustomerRequest> updateValidator)
     : ICustomerService
 {
     public async Task<Result<long>> CreateAsync(CreateCustomerRequest request, CancellationToken cancellationToken)
@@ -71,6 +72,35 @@ internal sealed class CustomerService(
             request.PageSize,
             totalCount,
             pageCount));
+    }
+
+    public async Task<Result> UpdateAsync(long customerId, UpdateCustomerRequest request, CancellationToken cancellationToken)
+    {
+        var validation = await updateValidator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+            return Result.Failure(validation.ToError());
+
+        var customer = await customerRepository.GetByIdAsync(customerId, cancellationToken);
+
+        if (customer is null)
+            return Result.Failure(CustomerErrors.NotFound(customerId));
+
+        if (await customerRepository.EmailExistsForAnotherCustomerAsync(request.Email, customerId, cancellationToken))
+            return Result.Failure(CustomerErrors.EmailAlreadyExists(request.Email));
+
+        customer.Update(request.Name, request.Email, clock.UtcNow);
+
+        var saved = await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (saved.IsFailure)
+        {
+            // The unique constraint catches a concurrent change to the same email
+            return Result.Failure(saved.Error == DatabaseErrors.DuplicateKey
+                ? CustomerErrors.EmailAlreadyExists(request.Email)
+                : saved.Error);
+        }
+
+        return Result.Success();
     }
 
     public async Task<Result> DeleteAsync(long customerId, CancellationToken cancellationToken)
