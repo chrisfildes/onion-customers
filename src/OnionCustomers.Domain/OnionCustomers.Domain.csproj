@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The core of the onion: entities, domain errors and the interfaces outer layers implement. No references. -->
+
+</Project>

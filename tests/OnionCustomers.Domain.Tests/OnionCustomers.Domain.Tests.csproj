@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\OnionCustomers.Domain\OnionCustomers.Domain.csproj" />
+	</ItemGroup>
+
+</Project>

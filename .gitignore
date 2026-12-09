@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+artifacts/
+TestResults/
+*.trx
+
+# IDE / OS
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
+
+# Local settings: every environment value and secret lives here, never in git.
+# scripts/init-local.sh creates them from the tracked *.example files.
+.env
+appsettings.*.local.json
+!appsettings.*.local.example.json
+*.pfx

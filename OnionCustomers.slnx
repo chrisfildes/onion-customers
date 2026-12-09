@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/OnionCustomers.Api/OnionCustomers.Api.csproj" />
+    <Project Path="src/OnionCustomers.Application/OnionCustomers.Application.csproj" />
+    <Project Path="src/OnionCustomers.Domain/OnionCustomers.Domain.csproj" />
+    <Project Path="src/OnionCustomers.Infrastructure/OnionCustomers.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/OnionCustomers.Api.Tests/OnionCustomers.Api.Tests.csproj" />
+    <Project Path="tests/OnionCustomers.Application.Tests/OnionCustomers.Application.Tests.csproj" />
+    <Project Path="tests/OnionCustomers.Domain.Tests/OnionCustomers.Domain.Tests.csproj" />
+    <Project Path="tests/OnionCustomers.Infrastructure.Tests/OnionCustomers.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>
