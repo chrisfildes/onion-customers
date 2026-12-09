@@ -23,7 +23,9 @@ public class CustomerServiceTests
     }
 
     private CustomerService CreateService() =>
-        new(_customerRepository, _unitOfWork, _clock, new CreateCustomerRequestValidator());
+        new(_customerRepository, _unitOfWork, _clock, new CreateCustomerRequestValidator(), new SearchCustomersRequestValidator());
+
+    // ---- CreateAsync
 
     [Fact]
     public async Task CreateAsync_WhenEmailIsNew_AddsCustomerAndSaves()
@@ -68,6 +70,77 @@ public class CustomerServiceTests
             new CreateCustomerRequest("", "not-an-email"), TestContext.Current.CancellationToken);
 
         Assert.Equal(ErrorType.Validation, result.Error.Type);
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // ---- GetByIdAsync
+
+    [Fact]
+    public async Task GetByIdAsync_WhenCustomerExists_ReturnsCustomer()
+    {
+        _customerRepository.GetByIdAsync(7, Arg.Any<CancellationToken>())
+            .Returns(Customer.Create("Ada Lovelace", "ada@example.com", Now));
+
+        var result = await CreateService().GetByIdAsync(7, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("ada@example.com", result.Value.Email);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_WhenCustomerDoesNotExist_ReturnsNotFound()
+    {
+        var result = await CreateService().GetByIdAsync(7, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorType.NotFound, result.Error.Type);
+    }
+
+    // ---- SearchAsync
+
+    [Fact]
+    public async Task SearchAsync_WhenRequestIsValid_ReturnsPageFromRepository()
+    {
+        IReadOnlyList<Customer> page = [Customer.Create("Grace Hopper", "grace@example.com", Now)];
+        _customerRepository.SearchAsync("example", 1, 2, Arg.Any<CancellationToken>()).Returns((page, 3));
+
+        var result = await CreateService().SearchAsync(
+            new SearchCustomersRequest("example", PageIndex: 1, PageSize: 2), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Grace Hopper"], result.Value.Items.Select(c => c.Name));
+        Assert.Equal(3, result.Value.TotalCount);
+        Assert.Equal(2, result.Value.PageCount);
+    }
+
+    [Fact]
+    public async Task SearchAsync_WhenRequestIsInvalid_ReturnsValidationError()
+    {
+        var result = await CreateService().SearchAsync(
+            new SearchCustomersRequest(PageSize: 0), TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorType.Validation, result.Error.Type);
+    }
+
+    // ---- DeleteAsync
+
+    [Fact]
+    public async Task DeleteAsync_WhenCustomerExists_RemovesCustomerAndSaves()
+    {
+        var customer = Customer.Create("Ada Lovelace", "ada@example.com", Now);
+        _customerRepository.GetByIdAsync(7, Arg.Any<CancellationToken>()).Returns(customer);
+
+        var result = await CreateService().DeleteAsync(7, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        _customerRepository.Received(1).Remove(customer);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhenCustomerDoesNotExist_ReturnsNotFound()
+    {
+        var result = await CreateService().DeleteAsync(7, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorType.NotFound, result.Error.Type);
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }

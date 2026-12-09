@@ -10,3 +10,8 @@ CREATE TABLE [Customers].[Customers]
     -- Backstop for concurrent creates; surfaces in the app as DbErrors.DuplicateKey (409)
     CONSTRAINT [UQ_Customers_Email] UNIQUE ([Email])
 );
+GO
+
+-- SearchCustomers sorts by name
+CREATE NONCLUSTERED INDEX [IX_Customers_Name_CustomerId]
+    ON [Customers].[Customers] ([Name] ASC, [CustomerId] ASC);

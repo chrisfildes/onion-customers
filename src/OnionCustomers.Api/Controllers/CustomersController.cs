@@ -19,7 +19,46 @@ public sealed class CustomersController(ICustomerService customerService) : Cont
         var result = await customerService.CreateAsync(request, cancellationToken);
 
         return result.IsSuccess
-            ? Created($"/customers/{result.Value}", new { id = result.Value })
+            ? CreatedAtAction(nameof(Get), new { customerId = result.Value }, new { id = result.Value })
+            : this.Problem(result.Error);
+    }
+
+    /// <summary>Returns a single customer for the specified CustomerId.</summary>
+    [HttpGet("{customerId:long}")]
+    [ProducesResponseType<CustomerResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Get(long customerId, CancellationToken cancellationToken)
+    {
+        var result = await customerService.GetByIdAsync(customerId, cancellationToken);
+
+        return result.IsSuccess
+            ? Ok(result.Value)
+            : this.Problem(result.Error);
+    }
+
+    /// <summary>Returns a zero-based page of customers ordered by name. The optional term matches part of the name or email.</summary>
+    [HttpGet]
+    [ProducesResponseType<PagedResponse<CustomerResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Search([FromQuery] SearchCustomersRequest request, CancellationToken cancellationToken)
+    {
+        var result = await customerService.SearchAsync(request, cancellationToken);
+
+        return result.IsSuccess
+            ? Ok(result.Value)
+            : this.Problem(result.Error);
+    }
+
+    /// <summary>Deletes a customer by CustomerId.</summary>
+    [HttpDelete("{customerId:long}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(long customerId, CancellationToken cancellationToken)
+    {
+        var result = await customerService.DeleteAsync(customerId, cancellationToken);
+
+        return result.IsSuccess
+            ? NoContent()
             : this.Problem(result.Error);
     }
 }
