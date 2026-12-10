@@ -8,5 +8,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\OnionCustomers.Domain\OnionCustomers.Domain.csproj" />
 	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="OnionCustomers.Application.Tests" />
+	</ItemGroup>
 
 </Project>
