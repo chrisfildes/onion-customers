@@ -24,4 +24,11 @@ public sealed class Customer : Entity
             CreatedAtUtc = createdAtUtc,
             UpdatedAtUtc = createdAtUtc
         };
+
+    public void Update(string name, string email, DateTime nowUtc)
+    {
+        Name = name;
+        Email = email;
+        UpdatedAtUtc = nowUtc;
+    }
 }

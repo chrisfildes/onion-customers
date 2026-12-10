@@ -49,6 +49,21 @@ public sealed class CustomersController(ICustomerService customerService) : Cont
             : this.Problem(result.Error);
     }
 
+    /// <summary>Changes a customer's name and email. The email must not belong to another customer.</summary>
+    [HttpPut("{customerId:long}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(long customerId, UpdateCustomerRequest request, CancellationToken cancellationToken)
+    {
+        var result = await customerService.UpdateAsync(customerId, request, cancellationToken);
+
+        return result.IsSuccess
+            ? NoContent()
+            : this.Problem(result.Error);
+    }
+
     /// <summary>Deletes a customer by CustomerId.</summary>
     [HttpDelete("{customerId:long}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

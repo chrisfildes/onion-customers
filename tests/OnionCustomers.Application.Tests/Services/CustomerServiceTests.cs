@@ -23,7 +23,8 @@ public class CustomerServiceTests
     }
 
     private CustomerService CreateService() =>
-        new(_customerRepository, _unitOfWork, _clock, new CreateCustomerRequestValidator(), new SearchCustomersRequestValidator());
+        new(_customerRepository, _unitOfWork, _clock, new CreateCustomerRequestValidator(), new SearchCustomersRequestValidator(),
+            new UpdateCustomerRequestValidator());
 
     // ---- CreateAsync
 
@@ -118,6 +119,58 @@ public class CustomerServiceTests
             new SearchCustomersRequest(PageSize: 0), TestContext.Current.CancellationToken);
 
         Assert.Equal(ErrorType.Validation, result.Error.Type);
+    }
+
+    // ---- UpdateAsync
+
+    [Fact]
+    public async Task UpdateAsync_WhenCustomerExists_ChangesCustomerAndSaves()
+    {
+        var customer = Customer.Create("Ada Lovelace", "ada@example.com", Now.AddDays(-1));
+        _customerRepository.GetByIdAsync(7, Arg.Any<CancellationToken>()).Returns(customer);
+
+        var result = await CreateService().UpdateAsync(
+            7, new UpdateCustomerRequest("Ada King", "ada.king@example.com"), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("Ada King", customer.Name);
+        Assert.Equal("ada.king@example.com", customer.Email);
+        Assert.Equal(Now, customer.UpdatedAtUtc);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenEmailBelongsToAnotherCustomer_ReturnsConflict()
+    {
+        _customerRepository.GetByIdAsync(7, Arg.Any<CancellationToken>())
+            .Returns(Customer.Create("Ada Lovelace", "ada@example.com", Now));
+        _customerRepository.EmailExistsForAnotherCustomerAsync("grace@example.com", 7, Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        var result = await CreateService().UpdateAsync(
+            7, new UpdateCustomerRequest("Ada Lovelace", "grace@example.com"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorType.Conflict, result.Error.Type);
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenCustomerDoesNotExist_ReturnsNotFound()
+    {
+        var result = await CreateService().UpdateAsync(
+            7, new UpdateCustomerRequest("Ada King", "ada.king@example.com"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorType.NotFound, result.Error.Type);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenRequestIsInvalid_ReturnsValidationError()
+    {
+        var result = await CreateService().UpdateAsync(
+            7, new UpdateCustomerRequest("", "not-an-email"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorType.Validation, result.Error.Type);
+        await _customerRepository.DidNotReceive().GetByIdAsync(Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     // ---- DeleteAsync

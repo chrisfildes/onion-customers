@@ -93,6 +93,42 @@ public class CustomersControllerTests
         Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsType<ObjectResult>(response).StatusCode);
     }
 
+    // ---- Update
+
+    [Fact]
+    public async Task Update_WhenServiceSucceeds_Returns204()
+    {
+        var request = new UpdateCustomerRequest("Ada King", "ada.king@example.com");
+        _customerService.UpdateAsync(7, request, Arg.Any<CancellationToken>()).Returns(Result.Success());
+
+        var response = await CreateController().Update(7, request, TestContext.Current.CancellationToken);
+
+        Assert.IsType<NoContentResult>(response);
+    }
+
+    [Fact]
+    public async Task Update_WhenCustomerDoesNotExist_Returns404()
+    {
+        var request = new UpdateCustomerRequest("Ada King", "ada.king@example.com");
+        _customerService.UpdateAsync(7, request, Arg.Any<CancellationToken>()).Returns(Result.Failure(CustomerErrors.NotFound(7)));
+
+        var response = await CreateController().Update(7, request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(StatusCodes.Status404NotFound, Assert.IsType<ObjectResult>(response).StatusCode);
+    }
+
+    [Fact]
+    public async Task Update_WhenEmailBelongsToAnotherCustomer_Returns409()
+    {
+        var request = new UpdateCustomerRequest("Ada King", "grace@example.com");
+        _customerService.UpdateAsync(7, request, Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(CustomerErrors.EmailAlreadyExists("grace@example.com")));
+
+        var response = await CreateController().Update(7, request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(StatusCodes.Status409Conflict, Assert.IsType<ObjectResult>(response).StatusCode);
+    }
+
     // ---- Delete
 
     [Fact]

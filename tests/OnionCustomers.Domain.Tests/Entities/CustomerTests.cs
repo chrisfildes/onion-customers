@@ -16,4 +16,18 @@ public class CustomerTests
         Assert.Equal(Now, customer.CreatedAtUtc);
         Assert.Equal(Now, customer.UpdatedAtUtc);
     }
+
+    [Fact]
+    public void Update_WhenCalled_ChangesNameEmailAndUpdatedTime()
+    {
+        var customer = Customer.Create("Ada Lovelace", "ada@example.com", Now);
+        var later = Now.AddDays(1);
+
+        customer.Update("Ada King", "ada.king@example.com", later);
+
+        Assert.Equal("Ada King", customer.Name);
+        Assert.Equal("ada.king@example.com", customer.Email);
+        Assert.Equal(Now, customer.CreatedAtUtc);
+        Assert.Equal(later, customer.UpdatedAtUtc);
+    }
 }

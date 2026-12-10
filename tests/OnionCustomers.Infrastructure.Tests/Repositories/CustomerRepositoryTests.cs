@@ -102,6 +102,25 @@ public class CustomerRepositoryTests : BaseDbContextTests
         Assert.False(await CreateRepository().EmailExistsAsync("ada@example.com", TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task EmailExistsForAnotherCustomerAsync_WhenAnotherCustomerHasEmail_ReturnsTrue()
+    {
+        var ada = await AddCustomerAsync("Ada Lovelace", "ada@example.com");
+        await AddCustomerAsync("Grace Hopper", "grace@example.com");
+
+        Assert.True(await CreateRepository()
+            .EmailExistsForAnotherCustomerAsync("grace@example.com", ada.Id, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task EmailExistsForAnotherCustomerAsync_WhenOnlyThisCustomerHasEmail_ReturnsFalse()
+    {
+        var ada = await AddCustomerAsync("Ada Lovelace", "ada@example.com");
+
+        Assert.False(await CreateRepository()
+            .EmailExistsForAnotherCustomerAsync("ada@example.com", ada.Id, TestContext.Current.CancellationToken));
+    }
+
     private async Task AddCustomersAsync()
     {
         await AddCustomerAsync("Grace Hopper", "grace@example.com");

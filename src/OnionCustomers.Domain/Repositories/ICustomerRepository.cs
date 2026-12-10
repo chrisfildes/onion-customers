@@ -11,6 +11,8 @@ public interface ICustomerRepository
 
     Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken);
 
+    Task<bool> EmailExistsForAnotherCustomerAsync(string email, long customerId, CancellationToken cancellationToken);
+
     void Add(Customer customer);
 
     void Remove(Customer customer);
